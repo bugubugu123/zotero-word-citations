@@ -66,6 +66,8 @@ Zotero Word Citations 是一个面向 Codex 等支持 `SKILL.md` 的 AI Agent �
 
 详细说明见 [授权与恢复机制](references/authorization.md)。
 
+![Zotero Authorization](assets/zotero-authorization.png)
+
 ## 安装与使用
 
 1. 下载本仓库，将完整的 `zotero-word-citations` 文件夹放入 AI Agent 的 skills 目录。
@@ -96,5 +98,3 @@ Zotero Word Citations 是一个面向 Codex 等支持 `SKILL.md` 的 AI Agent �
 本项目采用 [MIT License](LICENSE)，第三方代码及样式许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ![Skill Overview](assets/skill-overview.png)
-
-![Zotero Authorization](assets/zotero-authorization.png)
