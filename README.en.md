@@ -19,6 +19,8 @@ The skill is designed to run locally in the background, minimizing interference 
 - **Citation verification:** Identify mismatched, duplicate, or missing references and review whether cited sources support manuscript claims using available abstracts or full texts.
 - **Manuscript protection:** Preserve the original document by default and mark unresolved references in red with yellow highlighting.
 
+![Skill Overview](assets/skill-overview.png)
+
 ## Requirements
 
 - Windows
@@ -94,5 +96,3 @@ The current release has passed 156 local automated tests and has been evaluated 
 Intermediate files are retained beside the manuscript by default and may contain private manuscript or library information.
 
 Released under the [MIT License](LICENSE). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party licensing information.
-
-![Skill Overview](assets/skill-overview.png)
