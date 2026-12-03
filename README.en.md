@@ -64,6 +64,8 @@ Users who frequently use the skill may choose Always Allow according to their se
 
 See [Authorization and Recovery](references/authorization.md) for details.
 
+![Zotero Authorization](assets/zotero-authorization.png)
+
 ## Installation and Usage
 
 1. Download the repository and place the complete `zotero-word-citations` folder in your agent's skills directory.
@@ -94,5 +96,3 @@ Intermediate files are retained beside the manuscript by default and may contain
 Released under the [MIT License](LICENSE). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party licensing information.
 
 ![Skill Overview](assets/skill-overview.png)
-
-![Zotero Authorization](assets/zotero-authorization.png)
