@@ -19,6 +19,8 @@ Zotero Word Citations 是一个面向 Codex 等支持 `SKILL.md` 的 AI Agent �
 - **引用核查：** 检查错引、重号、漏项及文献对应关系，结合摘要或全文辅助判断引用是否支持正文论述。
 - **原稿保护：** 默认创建编辑副本，对无法确认的引用使用红字和黄色高亮进行标记，避免错误重排。
 
+![Skill Overview](assets/skill-overview.png)
+
 ## 运行环境
 
 - Windows
@@ -97,4 +99,3 @@ Zotero Word Citations 是一个面向 Codex 等支持 `SKILL.md` 的 AI Agent �
 
 本项目采用 [MIT License](LICENSE)，第三方代码及样式许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-![Skill Overview](assets/skill-overview.png)
