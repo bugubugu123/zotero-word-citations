@@ -7,7 +7,10 @@ import run_workspace as R
 
 class RunWorkspaceTests(unittest.TestCase):
     def setUp(self):
-        self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name)
+        self.temp=tempfile.TemporaryDirectory()
+        # Hosted Windows runners may return an 8.3 alias (RUNNER~1) for Temp.
+        # Compare canonical directories, as the workspace initializer does.
+        self.root=Path(self.temp.name).resolve()
         self.source=self.root/'中文论文.docx';d=Document();d.add_paragraph('Keep original');d.save(self.source)
         self.original=C.digest(self.source)
     def tearDown(self):self.temp.cleanup()
