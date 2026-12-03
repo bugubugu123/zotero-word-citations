@@ -2,82 +2,93 @@
 
 English | [中文](README.md)
 
-A skill for Codex and other agents that support `SKILL.md`, connecting Word citations, bibliographies and a local Zotero library. It matches bibliographic identities, helps complete metadata, inserts native fields, and validates the results after Word's Zotero integration refreshes them.
+**AI-assisted Zotero citation management and verification for academic writing in Microsoft Word.**
 
-**v0.1.0 · first public version · Windows first.** This is an agent-assisted workflow with reusable Python tools. Complex documents still require reviewed decisions; it is not an unattended converter for arbitrary manuscripts.
+Zotero Word Citations is a skill for Codex and other AI agents supporting `SKILL.md`. It connects Word manuscripts with Zotero libraries to streamline reference management, native citation insertion, citation formatting, and citation verification.
 
-## Capabilities
+The skill is designed to run locally in the background, minimizing interference with the user's mouse, keyboard, and other desktop activities. Computer Use is not required for the standard workflow.
 
-- Match by DOI/title with author/year corroboration; research missing metadata and check the full accessible library before adding records to a selected collection.
-- Convert supported numeric or author–date citations into native Zotero fields. Preserve existing citation IDs, canonical item URIs, locators and narrative semantics.
-- Execute Zotero Refresh in desktop Word, inspect rendered results, save and reopen the document for validation.
-- Default to GB/T 7714—2025 numeric or author–date according to the body citation system; explicit user or journal requirements take priority.
-- Add blue internal links to bibliography entries and verify their destinations. Default fonts are SimSun for Chinese and Times New Roman for Latin text.
-- Prepare citation contexts and abstract/full-text evidence for agent-reviewed claim checks, including source and evidence limitations.
-- Retain all candidates for duplicate labels or identity conflicts. Mark unresolved citations/references in red with yellow highlight and block global renumbering until resolved.
+**v0.1.0 | Windows first | MIT License**
 
-**Correct bibliographic identity does not prove scientific support.** The tools validate identities, evidence provenance, ranges and saved artifacts. Determining whether a source supports a claim requires review of the available source material.
+## Key Features
 
-## Requirements and installation
+- **Reference management:** Match references by DOI, title, author, and year; complete missing metadata and add records to a selected Zotero collection after duplicate checks.
+- **Native citations:** Convert supported plain-text citations into editable and refreshable Zotero citation fields.
+- **Citation formatting:** Apply user-specified or journal-specific citation styles, with GB/T 7714–2025 as the default.
+- **Bibliography navigation:** Create blue internal hyperlinks from in-text citations to bibliography entries and apply consistent fonts.
+- **Citation verification:** Identify mismatched, duplicate, or missing references and review whether cited sources support manuscript claims using available abstracts or full texts.
+- **Manuscript protection:** Preserve the original document by default and mark unresolved references in red with yellow highlighting.
 
-The complete editing workflow needs Windows, desktop Microsoft Word, Zotero Desktop 10+, a working Zotero Word add-in and Python 3.10+. Native acceptance runs used Python 3.12. Keep Zotero running with its local API enabled; writes require local authorization. Word MCP and Computer Use are optional backends. Online research uses the browsing/search capabilities supplied by the agent host.
+## Requirements
 
-1. Download the repository and place the complete folder, named `zotero-word-citations`, in your host's configured skills directory. Retain scripts, references and assets; avoid an extra nested repository folder.
-2. Install runtime dependencies from that folder:
+- Windows
+- Microsoft Word Desktop
+- Zotero Desktop 10 or later
+- Zotero Word add-in
+- Python 3.10+ (Python 3.12 recommended)
+- An AI agent supporting `SKILL.md`, such as Codex
 
-   ```powershell
-   py -3.12 -m pip install -r requirements-windows.txt
-   ```
+## Zotero Setup
 
-3. For local PDF evidence extraction, also install:
+### 1. Enable the Local API
 
-   ```powershell
-   py -3.12 -m pip install -r requirements-content-audit.txt
-   ```
+In Zotero, navigate to:
 
-4. Give the agent the exact saved manuscript path, Zotero collection, required style and overwrite preference. See [authorization.md](references/authorization.md) for write grants and recovery.
+**Settings → Advanced**
 
-Example request:
+Enable:
 
-> Use $zotero-word-citations to organize this Word document. Add its references to my “Manuscript references” Zotero collection, research missing metadata, preserve prose and images, and apply GB/T 7714—2025. Mark and report any uncertain identities before renumbering.
+**Allow other applications on this computer to communicate with Zotero**
 
-You can instead request a read-only claim/source review. The command-line programs are workflow components; follow the reviewed plans and routing in [commands.md](references/commands.md) rather than invoking conversion without identity review.
+Keep Zotero Desktop running while using the skill. A Zotero web API key is not required.
 
-## Main tested scenarios
+### 2. Check the Word Add-in
 
-As of 2026-12-03, **all 156 automated tests pass** for the distributed source. These bounded local observations are not cross-platform certification or a measurement of scientific-review accuracy.
+Ensure that the Zotero Word add-in is installed and that the Zotero tab in Microsoft Word works correctly.
 
-| Scenario | Observed result | Boundary |
-| --- | --- | --- |
-| Numeric singles, groups, ranges, fullwidth brackets, repeats and split runs | Regression coverage and native numeric refresh/order checks | Hidden interior numbers in compressed ranges have no separate clickable glyph |
-| Author–date groups, narrative years and Chinese authors | Synthetic Elsevier Harvard document passed native refresh, font/link checks and reopening | GB/T 2025 author–date has rule/asset tests, without equivalent real-manuscript acceptance |
-| Long English manuscript with a deliberately manual bibliography | 36-page manuscript: 29 native groups, 21 native works; six groups explicitly deferred; 29 manual references preserved | A bounded partial migration, not complete automatic conversion |
-| Chinese mixed citations, foreign-library URIs, wrong bindings and standard editions | One manuscript: 20 groups, 35 cited works and 36 bibliography entries, including one retained uncited standard | Revision acceptance and edition selection had task-specific authorization |
-| Subsequent edits to an existing manuscript | Existing IDs preserved; static numbers updated; 15 groups/34 works and native link navigation passed | Reused reviewed mappings; no general automatic incremental scheduler is claimed |
-| Known DOIs, records absent from Zotero | 25 new records; 91 native groups across body/captions/tables; 103 item occurrences; 25 bibliography entries | Not a title-only discovery benchmark; no article PDFs downloaded |
-| Timed-out writes and local normalization | Readback before recovery; reviewed equivalent field changes accepted; no duplicate creations | No unattended whole-document resume engine |
-| Duplicate labels and missing entries | Candidates retained; per-location evidence decisions; unresolved red/yellow marks survived a synthetic native Word roundtrip and visual inspection | Diagnostic safeguards, not automatic semantic classification accuracy |
-| GB/T 2025 numeric layout and complex content preservation | Real-manuscript refresh, fonts/indentation/links checked; media, tables and embedded objects independently compared | No clause-by-clause standards certification or universal object-format preservation |
-| Legacy `.doc` form with citations inside a table: assisted adaptation | Initial 16 groups/21 works, followed by 29 groups/40 works; 19 new records; native refresh and legacy-format reopening passed | Task-specific adapters and additional identity decisions were used; the general CLI still accepts DOCX |
+### 3. First-Time Write Authorization
 
-See [validation.md](references/validation.md) for evidence scope. Private manuscripts, screenshots, abstracts, library snapshots and execution receipts are not published. Individual elapsed times and estimated token counts are not product performance guarantees.
+When the agent first attempts to create or modify Zotero library records without an existing valid authorization, Zotero displays a permission dialog with three options:
 
-## Operational limits
+- **Allow:** Authorize the current write request.
+- **Always Allow:** Grant reusable authorization for future tasks.
+- **Deny:** Reject the write request.
 
-- By default, an editing copy and a dedicated process directory are created beside the manuscript. Explicit same-file editing is committed only after verification. **Process files are retained, not automatically cleaned up**, and may contain private manuscript/library information. See [run-files.md](references/run-files.md).
-- Writes use the official Zotero Local API, never direct SQLite edits. Ordinary Allow grants stay in the current process; only an explicit Always Allow grant is securely cached. Do not publish authorization material or run directories.
-- Saved/live state, tracked revisions, mixed fields, notes, textboxes, inherited list labels and managed bibliographies require appropriate routing. Unsupported structures stop the affected batch step; deleting them is not an acceptable workaround.
-- General batch conversion does not cover every mixed/table/note combination. Legacy `.doc`, partial-document scope, complex locators and unresolved identities may require native editing or task-specific adaptation.
-- Later Refresh/style changes may remove generated links; rebuild and verify them. A refresh with no visible result change is not automatically accepted as proven completion.
-- Native Word on macOS/Linux, LibreOffice, complete group-library writes and automatic OCR have not received equivalent acceptance testing. Default collection snapshots include direct bibliographic members, not recursive child collections.
+The skill uses local APIs and programmatic interfaces to minimize interference with the user's desktop. It does not control the mouse or keyboard during the standard workflow.
 
-## Development and licensing
+Library writes pause until authorization is granted. In the current release, the user must confirm the permission dialog manually. If authorization times out, the write operation stops.
 
-```powershell
-py -3.12 -m pip install -r requirements-windows.txt -r requirements-content-audit.txt -r tests/requirements.txt
-py -3.12 -B -m unittest discover -s tests -v
-```
+If Computer Use-assisted authorization is enabled in a future version, it must require explicit user permission and a specified authorization choice.
 
-Many API/authorization tests use simulated protocols; they do not replace live Word/Zotero acceptance. Report issues with minimal anonymized samples and sanitized errors, without manuscripts, credentials or full library exports.
+Users who frequently use the skill may choose Always Allow according to their security preferences to reduce repeated authorization prompts.
 
-Original code/documentation are [MIT licensed](LICENSE). The adapted COM helper retains its upstream MIT notice. Bundled CSL styles remain under CC BY-SA 3.0; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+See [Authorization and Recovery](references/authorization.md) for details.
+
+## Installation and Usage
+
+1. Download the repository and place the complete `zotero-word-citations` folder in your agent's skills directory.
+2. Install the required dependencies:
+
+   `py -3.12 -m pip install -r requirements-windows.txt`
+
+3. For optional local PDF extraction and citation content review, install:
+
+   `py -3.12 -m pip install -r requirements-content-audit.txt`
+
+Once installed, the skill can be invoked through natural-language requests.
+
+**Example prompt:**
+
+> Use $zotero-word-citations to organize the references in this Word manuscript, complete missing Zotero records, convert manually typed citations into native Zotero fields, apply GB/T 7714–2025, and flag potentially incorrect citations.
+
+Individual features can also be used independently, including metadata completion, citation style changes, bibliography linking, and read-only citation verification.
+
+## Notes and Limitations
+
+This project provides an agent-assisted workflow rather than a universal, unattended manuscript converter. Complex documents and ambiguous references may require additional review. Evidence-assisted citation verification does not replace expert academic judgment.
+
+The current release has passed 156 local automated tests and has been evaluated using real Word manuscripts. See [Validation](references/validation.md) for detailed results and coverage boundaries.
+
+Intermediate files are retained beside the manuscript by default and may contain private manuscript or library information.
+
+Released under the [MIT License](LICENSE). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party licensing information.
