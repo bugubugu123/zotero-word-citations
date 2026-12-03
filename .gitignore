@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+work/
+dist/
+.zwc-run-*/
+.zotero-run-index/
+*.doc
+*.docx
+*.pdf
+*.zip
+*.log
+.env
+.env.*

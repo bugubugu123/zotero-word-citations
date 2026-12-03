@@ -1,0 +1,4 @@
+interface:
+  display_name: "Zotero Word 引用与核查"
+  short_description: "匹配与插入 Zotero 引用、建立文末跳转，并依据摘要或全文核查错引"
+  default_prompt: "使用 $zotero-word-citations 检查我的 Word 引用与 Zotero 文献；按需要插入动态引用和蓝色链接，或依据来源证据报告疑似错引。"
