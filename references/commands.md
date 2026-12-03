@@ -2,6 +2,8 @@
 
 All commands are relative to this skill directory. Resolve Python using the available runtime. Helpers write fresh output paths and refuse in-place overwrites. JSON is UTF-8. A blocking result means no renumbered candidate should be committed. A clearly labeled diagnostic marked copy may still be delivered after its own save/reopen and visual checks.
 
+At each new task, first run `python scripts/check_update.py` unless the user skips it or host policy prevents it. It returns nonblocking JSON, uses a 24-hour cache and never changes installed code. Use `--refresh` only for an explicit live check. Honor `should_notify`, then acknowledge a displayed notice with `--mark-notified <version>`; see [update-policy.md](update-policy.md) for preferences and full-folder replacement/rollback.
+
 First initialize [manuscript-adjacent paths](run-files.md) with `python scripts/run_workspace.py --source <absolute-manuscript.docx>`. Resolve every example `work/...` below to that run directory; the example does not prescribe the shell CWD. The default delivery is the editing copy beside the original. See [problem-routing.md](problem-routing.md) when a plan reports conflicts; duplicate bibliography numbers now produce a reviewable inventory, while conversion remains blocked.
 
 Process names are `<manuscript>_<current YYYYMMDD>_<ever-increasing sequence>`; the date updates on each run and the sequence does not reset the next day. Pass `--date` using the user's current local date if needed. For every localized blocking citation/reference error, use [red text and yellow highlight](error-marking.md), continue the supported-document scan, and collect all unresolved locations before pausing global renumbering. The [conflict module](conflict-resolution.md) validates preliminary web-content identity decisions and generates a common marking plan:
@@ -32,6 +34,8 @@ Requires a running Zotero Desktop with its local HTTP API available on port 2311
 ```
 
 For repeated write prompts, use `python scripts/local_auth.py status` or `authorize`. These do not modify library items. Remembered grants use Windows Credential Manager; setup, `forget`, unattended `--auth-mode cached`, and same-plan `--resume` are documented in [authorization.md](authorization.md). Read-only snapshots need no write grant.
+
+Optional first-use setup: `python scripts/local_auth.py authorize --timeout 300 --report work/preauthorization.json`. The user decides and clicks the native grant. Ordinary Allow is discarded when this standalone command exits. `status` proves cache presence only; an explicit `authorize --renew` requests a fresh grant. Use a fresh setup receipt path, retain any failed receipt, and stop dependent writes on denial/timeout. Local communication, write authorization and Computer Use permission are distinct. This version does not automate the grant choices.
 
 Use the real canonical URI, never a fabricated user/library ID. A Zotero key identifies a work; the numeric database ID is not a citation number.
 

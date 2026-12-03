@@ -68,4 +68,4 @@ For sample link following, Word may normalize a point bookmark at the start of a
 
 For a short Chinese title the linker requires at least six Chinese characters, matching first author and year, and exactly one target. Conflicting nonempty DOIs block a match.
 
-Computer Use remains useful for dialogs requiring a decision, interactive Add/Edit Citation repairs, or visual investigation. It is not a dependency of the validated supported COM path.
+With explicit user permission and host support, Computer Use can assist window location, interactive Add/Edit Citation repairs or visual investigation. It is not a dependency of the validated supported COM path. The user decides and clicks Zotero write authorization options; Computer Use permission does not grant library write permission. This release does not automate those authorization clicks.

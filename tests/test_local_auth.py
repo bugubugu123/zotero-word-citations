@@ -7,12 +7,14 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parents[1] / 'scripts'
 sys.path.insert(0, str(SCRIPTS))
 import library_metadata as M
+import local_auth as A
 from local_auth import WindowsCredentialStore, StoreUnavailable
 
 TOKEN = 'a' * 32  # Synthetic test credential, never a real Zotero grant.
@@ -53,7 +55,7 @@ class Server:
         if path == 'local/authorize':
             self.prompts += 1
             grant = self.grants.pop(0)
-            if isinstance(grant, Exception): raise grant
+            if isinstance(grant, BaseException): raise grant
             self.valid = grant.get('key'); self.remember = grant.get('remember') is True
             if self.on_authorize: self.on_authorize()
             return copy.deepcopy(grant), {}
@@ -141,7 +143,7 @@ class AuthorizationTests(unittest.TestCase):
         for code, status in [(403, 'authorization_denied'), (429, 'authorization_rate_limited')]:
             with self.subTest(code=code):
                 self.report = self.report.with_name(f'{code}.json')
-                self.server.grants = [M.APIError(code, 'POST', 'local/authorize')]
+                self.server.grants = [M.APIError(code, 'POST', 'local/authorize', denied=code == 403)]
                 before = self.server.prompts
                 with self.assertRaises(M.AuthorizationError): self.run_plan(apply=True)
                 self.assertEqual(self.receipt()['status'], status)
@@ -232,6 +234,191 @@ class AuthorizationTests(unittest.TestCase):
         self.store.values[self.server.server_id] = TOKEN
         client.invalidate_authorization()
         self.assertEqual(self.store.values[self.server.server_id], TOKEN)
+
+    def setup_command(self, action, *extra):
+        output = io.StringIO()
+        with patch.object(M, 'Client', self.Client), contextlib.redirect_stdout(output):
+            code = A.main([action, '--report', str(self.report), *extra])
+        text = output.getvalue()
+        self.assertNotIn(TOKEN, text)
+        self.assertNotIn(OTHER, text)
+        return code, json.loads(text.splitlines()[-1])
+
+    def test_setup_preauthorizes_without_any_item_write(self):
+        code, result = self.setup_command('authorize')
+        self.assertEqual((code, result['status']), (0, 'cached'))
+        self.assertEqual((self.server.prompts, self.server.submissions), (1, 0))
+        self.assertEqual(self.store.values[self.server.server_id], TOKEN)
+        self.assertEqual(result['library_write_count'], 0)
+        self.assertEqual(self.receipt(), result)
+        self.report = self.report.with_name('write.json')
+        self.assertEqual(self.run_plan(apply=True)['status'], 'pass')
+        self.assertEqual((self.server.prompts, self.server.writes), (1, 1))
+
+    def test_setup_status_checks_storage_not_server_acceptance(self):
+        self.store.values[self.server.server_id] = OTHER  # Revoked on server.
+        code, result = self.setup_command('status')
+        self.assertEqual((code, result['status']), (0, 'cached'))
+        self.assertIn('unverified', result['next_action'])
+        self.assertEqual((self.server.prompts, self.server.submissions), (0, 0))
+
+    def test_setup_missing_status_is_diagnostic_success_with_guidance(self):
+        code, result = self.setup_command('status')
+        self.assertEqual((code, result['status']), (0, 'not_cached'))
+        self.assertIn('authorize', result['next_action'])
+        self.assertEqual(self.server.prompts, 0)
+
+    def test_setup_once_is_discarded_and_warns_about_next_write(self):
+        self.server.grants[0]['remember'] = False
+        code, result = self.setup_command('authorize')
+        self.assertEqual((code, result['status']), (2, 'not_saved'))
+        self.assertFalse(self.store.values)
+        self.assertEqual(self.server.submissions, 0)
+        self.assertIn('next write', result['next_action'])
+
+    def test_setup_cached_reuse_and_explicit_renew(self):
+        self.store.values[self.server.server_id] = OTHER
+        code, result = self.setup_command('authorize')
+        self.assertEqual((code, result['status'], self.server.prompts), (0, 'cached', 0))
+        self.report = self.report.with_name('renew.json')
+        self.assertEqual(self.setup_command('authorize', '--renew')[0], 0)
+        self.assertEqual((self.server.prompts, self.server.submissions), (1, 0))
+        self.assertEqual(self.store.values[self.server.server_id], TOKEN)
+
+    def test_setup_renew_denial_keeps_previous_credential(self):
+        self.store.values[self.server.server_id] = OTHER
+        self.server.grants = [M.APIError(403, 'POST', 'local/authorize', denied=True)]
+        code, result = self.setup_command('authorize', '--renew')
+        self.assertEqual((code, result['status']), (2, 'authorization_denied'))
+        self.assertEqual(self.store.values[self.server.server_id], OTHER)
+        self.assertEqual(self.server.prompts, 1)
+
+    def test_setup_timeout_denial_and_interruption_preserve_receipts(self):
+        for exception, status, expected_code in [
+            (TimeoutError(), 'authorization_timeout', 2),
+            (M.APIError(403, 'POST', 'local/authorize', denied=True), 'authorization_denied', 2),
+            (KeyboardInterrupt(), 'authorization_interrupted', 130),
+        ]:
+            with self.subTest(status=status):
+                self.report = self.report.with_name(status + '.json')
+                self.server.grants = [exception]
+                code, result = self.setup_command('authorize')
+                self.assertEqual((code, result['status']), (expected_code, status))
+                self.assertTrue(result['next_action'])
+                self.assertEqual(self.receipt(), result)
+                self.assertEqual(self.server.submissions, 0)
+                self.assertNotIn(TOKEN, self.report.read_text())
+
+    def test_setup_saves_waiting_state_before_native_dialog(self):
+        def inspect():
+            receipt = self.receipt()
+            self.assertEqual(receipt['status'], 'awaiting_authorization')
+            self.assertEqual(receipt['server_id'], self.server.server_id)
+            self.assertEqual(receipt['library_write_count'], 0)
+        self.server.on_authorize = inspect
+        self.setup_command('authorize')
+
+    def test_setup_existing_receipt_is_not_overwritten_or_prompted(self):
+        self.report.write_text('existing work', encoding='utf-8')
+        code, result = self.setup_command('authorize')
+        self.assertEqual(code, 2)
+        self.assertEqual(self.report.read_text(), 'existing work')
+        self.assertEqual(self.server.prompts, 0)
+
+    def test_setup_storage_failure_is_reported_without_plaintext_fallback(self):
+        with patch.object(self.store, 'save', side_effect=StoreUnavailable('Secure storage unavailable')):
+            code, result = self.setup_command('authorize')
+        self.assertEqual((code, result['status']), (2, 'not_saved'))
+        self.assertIn('unavailable', result['store_warning'])
+        self.assertEqual(list(Path(self.tmp.name).iterdir()), [self.report])
+        self.assertNotIn(TOKEN, self.report.read_text())
+
+    def test_setup_status_malformed_cache_is_not_called_valid(self):
+        self.store.values[self.server.server_id] = 'malformed'
+        code, result = self.setup_command('status')
+        self.assertEqual((code, result['status']), (2, 'secure_storage_unavailable'))
+        self.assertEqual(self.server.prompts, 0)
+
+    def test_setup_forget_only_removes_local_copy(self):
+        self.store.values[self.server.server_id] = TOKEN
+        self.server.valid = TOKEN
+        code, result = self.setup_command('forget')
+        self.assertEqual((code, result['status']), (0, 'local_authorization_forgotten'))
+        self.assertFalse(self.store.values)
+        self.assertEqual(self.server.valid, TOKEN)
+        self.assertEqual((self.server.prompts, self.server.submissions), (0, 0))
+
+    def test_setup_unwritable_receipt_stops_before_prompt(self):
+        with patch.object(A, 'write_receipt', side_effect=PermissionError('unwritable')):
+            code, result = self.setup_command('authorize')
+        self.assertEqual(code, 2)
+        self.assertIn('report_error', result)
+        self.assertEqual(self.server.prompts, 0)
+
+    def test_connection_errors_have_distinct_status_and_receipt(self):
+        for exception, status in [
+            (M.APIError(403, 'GET', ''), 'communication_disabled'),
+            (urllib.error.URLError(ConnectionRefusedError()), 'local_api_unavailable'),
+            (urllib.error.URLError(TimeoutError()), 'local_api_timeout'),
+            (TimeoutError(), 'local_api_timeout'),
+        ]:
+            with self.subTest(status=status):
+                self.report = self.report.with_name(status + str(type(exception).__name__) + '.json')
+                with patch.object(self.server, 'request', side_effect=exception):
+                    code, result = self.setup_command('authorize')
+                self.assertEqual((code, result['status']), (2, status))
+                self.assertEqual(self.receipt(), result)
+                self.assertEqual(self.server.prompts, 0)
+
+    def test_missing_server_identity_blocks_setup(self):
+        self.server.server_id = None
+        code, result = self.setup_command('authorize')
+        self.assertEqual((code, result['status']), (2, 'local_api_incompatible'))
+        self.assertEqual(self.server.prompts, 0)
+
+    def test_unconfirmed_403_is_not_claimed_as_user_denial(self):
+        self.server.grants = [M.APIError(403, 'POST', 'local/authorize')]
+        with self.assertRaises(M.AuthorizationError): self.run_plan(apply=True)
+        self.assertEqual(self.receipt()['status'], 'authorization_forbidden')
+        self.assertEqual((self.server.prompts, self.server.submissions), (1, 0))
+
+    def test_auth_interrupt_can_resume_and_preserves_plan(self):
+        self.server.grants = [KeyboardInterrupt(), {'key': TOKEN, 'remember': True}]
+        with self.assertRaises(KeyboardInterrupt): self.run_plan(apply=True)
+        self.assertEqual(self.receipt()['status'], 'authorization_interrupted')
+        self.assertEqual(self.receipt()['phase'], 'authorization')
+        self.assertEqual(self.receipt()['write_requests'], 0)
+        self.assertEqual(self.run_plan(apply=True, resume=True)['status'], 'pass')
+        self.assertEqual(len(self.receipt()['attempts']), 1)
+
+    def test_interrupt_after_committed_write_requires_readback_and_never_duplicates(self):
+        request = self.server.request
+        def interrupted(*args, **kwargs):
+            response = request(*args, **kwargs)
+            if args[1] == 'users/0/items' and kwargs.get('method') == 'POST':
+                raise KeyboardInterrupt()
+            return response
+        with patch.object(self.server, 'request', side_effect=interrupted):
+            with self.assertRaises(KeyboardInterrupt): self.run_plan(apply=True)
+        self.assertEqual(self.receipt()['status'], 'unknown_requires_readback')
+        self.assertIn('SAME', self.receipt()['next_action'])
+        self.assertEqual(self.run_plan(apply=True, resume=True)['status'], 'already_verified')
+        self.assertEqual(self.server.writes, 1)
+
+
+class TransportTests(unittest.TestCase):
+    def test_http_403_only_reads_denial_flag_without_exposing_response(self):
+        for body, denied in [(b'{"denied":true}', True), (b'{"denied":"true"}', False),
+                             (b'{"key":"' + TOKEN.encode() + b'"}', False), (b'Forbidden', False)]:
+            with self.subTest(body=body):
+                client = object.__new__(M.Client)
+                client.base = A.API_BASE; client.server_id = 'synthetic'; client.key = None
+                client.opener = unittest.mock.Mock()
+                client.opener.open.side_effect = urllib.error.HTTPError(A.API_BASE, 403, 'Forbidden', {}, io.BytesIO(body))
+                with self.assertRaises(M.APIError) as caught:
+                    client.request('local/authorize', 'POST', {})
+                self.assertEqual(caught.exception.denied, denied)
+                self.assertNotIn(TOKEN, str(caught.exception))
 
 
 @unittest.skipUnless(sys.platform == 'win32', 'Windows Credential Manager integration')

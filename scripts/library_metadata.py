@@ -9,16 +9,14 @@ import argparse
 import copy
 import hashlib
 import json
-import os
 import re
 import socket
 import sys
-import tempfile
 import unicodedata
 import urllib.error
 import urllib.request
 from pathlib import Path
-from local_auth import API_BASE, APP_NAME, WindowsCredentialStore, StoreUnavailable, valid_key
+from local_auth import API_BASE, APP_NAME, WindowsCredentialStore, StoreUnavailable, valid_key, recovery_hint, write_receipt
 
 
 class Blocked(ValueError):
@@ -26,8 +24,9 @@ class Blocked(ValueError):
 
 
 class APIError(Blocked):
-    def __init__(self, code, method, path):
+    def __init__(self, code, method, path, *, denied=False):
         self.code = code
+        self.denied = denied
         super().__init__('Local API HTTP ' + str(code) + ' for ' + method + ' ' + path.split('?')[0])
 
 
@@ -124,10 +123,20 @@ class Client:
         self.auth_store = auth_store if auth_store is not None else WindowsCredentialStore()
         self.on_auth_state = on_auth_state
         self.auth_source = None
-        _, headers = self.request('', plain=True)
+        try:
+            _, headers = self.request('', plain=True)
+        except APIError as exc:
+            if exc.code == 403:
+                raise AuthorizationError('communication_disabled', 'Zotero Local API communication is disabled; no write authorization was requested') from None
+            raise
+        except (TimeoutError, socket.timeout):
+            raise AuthorizationError('local_api_timeout', 'Zotero Local API did not respond') from None
+        except (urllib.error.URLError, ConnectionError) as exc:
+            timed_out = isinstance(getattr(exc, 'reason', None), (TimeoutError, socket.timeout))
+            raise AuthorizationError('local_api_timeout' if timed_out else 'local_api_unavailable', 'Cannot connect to Zotero Local API') from None
         self.server_id = headers.get('Zotero-Server-ID')
         if not self.server_id:
-            raise Blocked('Zotero 10 Local API with a server ID is required')
+            raise AuthorizationError('local_api_incompatible', 'Zotero 10 Local API with a server ID is required')
 
     def request(self, path, method='GET', payload=None, extra=None, plain=False, timeout=25):
         headers = {'Zotero-API-Version':'3'}
@@ -143,7 +152,14 @@ class Client:
                 return (body if plain else json.loads(body) if body else None), response.headers
         except urllib.error.HTTPError as exc:
             # Never log authentication headers, response keys, or arbitrary payloads.
-            raise APIError(exc.code, method, path) from None
+            denied = False
+            if path == 'local/authorize' and exc.code == 403:
+                try:
+                    body = json.loads(exc.read(4096))
+                    denied = isinstance(body, dict) and body.get('denied') is True
+                except (ValueError, OSError):
+                    pass
+            raise APIError(exc.code, method, path, denied=denied) from None
 
     def read_all(self):
         items, headers = self.request('users/0/items?format=json')
@@ -171,7 +187,7 @@ class Client:
                     raise Blocked('Incomplete creator')
 
     def auth_event(self, state, **extra):
-        event = {'state': state, **extra}
+        event = {'state': state, 'next_action': recovery_hint(state), **extra}
         if self.on_auth_state:
             self.on_auth_state(event)
         return event
@@ -193,6 +209,8 @@ class Client:
         if self.auth_mode == 'cached':
             raise AuthorizationError('authorization_required',
                                      'No usable saved authorization; run local_auth.py authorize interactively')
+        if not force:
+            self.auth_event('authorization_required', store_warning=store_warning)
         self.auth_event('awaiting_authorization', timeout_seconds=self.auth_timeout, store_warning=store_warning)
         print('Zotero requests write permission. Choose Always Allow to remember it on this computer, '
               'or Allow for this batch only. No library changes yet.', flush=True)
@@ -200,14 +218,16 @@ class Client:
             result, _ = self.request('local/authorize', method='POST', payload={'appName': APP_NAME}, timeout=self.auth_timeout)
         except APIError as exc:
             if exc.code == 403:
-                raise AuthorizationError('authorization_denied', 'Zotero write authorization was denied; no write submitted') from None
+                if exc.denied:
+                    raise AuthorizationError('authorization_denied', 'Zotero write authorization was denied; no write submitted') from None
+                raise AuthorizationError('authorization_forbidden', 'Zotero refused authorization without a confirmed denial; no write submitted') from None
             if exc.code == 429:
                 raise AuthorizationError('authorization_rate_limited', 'Zotero limited authorization prompts; no automatic retry') from None
             raise AuthorizationError('authorization_failed', str(exc)) from None
         except (TimeoutError, socket.timeout):
             raise AuthorizationError('authorization_timeout', 'Authorization timed out; no write submitted. Resume after checking Zotero.') from None
-        except urllib.error.URLError as exc:
-            timed_out = isinstance(exc.reason, (TimeoutError, socket.timeout))
+        except (urllib.error.URLError, ConnectionError) as exc:
+            timed_out = isinstance(getattr(exc, 'reason', None), (TimeoutError, socket.timeout))
             raise AuthorizationError('authorization_timeout' if timed_out else 'authorization_unavailable',
                                      'Zotero authorization did not complete; no write submitted') from None
         if not isinstance(result, dict) or not valid_key(result.get('key')):
@@ -236,6 +256,7 @@ class Client:
         self.key = None
         self.auth_source = None
         self.auth_event('authorization_expired', store_warning=warning)
+        print('Zotero rejected the saved authorization. ' + recovery_hint('authorization_expired'), flush=True)
 
 
 def run(plan, report, apply=False, *, auth_mode='auto', auth_timeout=300, resume=False):
@@ -256,14 +277,9 @@ def run(plan, report, apply=False, *, auth_mode='auto', auth_timeout=300, resume
     if previous:
         receipt['attempts'] = previous.get('attempts', []) + [{k: v for k, v in previous.items() if k != 'attempts'}]
     def save():
-        report.parent.mkdir(parents=True,exist_ok=True)
-        fd, pending = tempfile.mkstemp(prefix=report.name + '.', suffix='.tmp', dir=report.parent)
-        try:
-            with os.fdopen(fd, 'w', encoding='utf-8') as stream:
-                json.dump(receipt, stream, ensure_ascii=False, indent=2)
-            os.replace(pending, report)
-        finally:
-            if os.path.exists(pending): os.unlink(pending)
+        receipt['phase'] = phase
+        receipt['next_action'] = recovery_hint(receipt['status'])
+        write_receipt(report, receipt)
     def auth_state(event):
         receipt['authorization_events'].append(event)
         receipt['status'] = event['state']
@@ -271,6 +287,7 @@ def run(plan, report, apply=False, *, auth_mode='auto', auth_timeout=300, resume
     client = None
     phase = 'preflight'
     try:
+        save()
         client = Client(auth_mode=auth_mode, auth_timeout=auth_timeout, on_auth_state=auth_state)
         if plan.get('server_id') != client.server_id:
             raise Blocked('Plan belongs to a different library instance')
@@ -327,6 +344,11 @@ def run(plan, report, apply=False, *, auth_mode='auto', auth_timeout=300, resume
             good=record and matches(record['data'],op['data']) and set(op.get('add_collections',[])) <= set(record['data'].get('collections',[]))
             state['status']='verified' if good else 'unverified'
         receipt['status']='pass' if all(s['status']=='verified' for s in states) else 'partial'
+    except KeyboardInterrupt:
+        receipt['status'] = ('unknown_requires_readback' if phase in ('write', 'readback') else
+                             'authorization_interrupted' if phase == 'authorization' else 'interrupted')
+        receipt['error'] = 'Interrupted by user; inspect the saved phase before resuming'
+        raise
     except AuthorizationError as exc:
         receipt['status'], receipt['error'] = exc.status, str(exc)
         raise
@@ -358,8 +380,12 @@ def main():
                    auth_mode=args.auth_mode,auth_timeout=args.auth_timeout,resume=args.resume)
         print(json.dumps({k:result[k] for k in ['status','write_count','operations']},ensure_ascii=False))
         return 0 if result['status'] in ('pass','planned','already_verified') else 2
+    except KeyboardInterrupt:
+        print('INTERRUPTED: Keep the plan and receipt; inspect the saved phase before using --resume.', file=sys.stderr)
+        return 130
     except Exception as exc:
         print('BLOCKED: '+str(exc),file=sys.stderr)
+        print(recovery_hint(getattr(exc, 'status', 'blocked')) + ' Keep the plan and receipt for --resume.', file=sys.stderr)
         return 2
 
 
