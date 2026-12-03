@@ -94,3 +94,7 @@ Zotero Word Citations 是一个面向 Codex 等支持 `SKILL.md` 的 AI Agent �
 处理过程中产生的文件默认保留在论文所在目录下，可能包含私人论文和文献库信息，请勿直接公开。
 
 本项目采用 [MIT License](LICENSE)，第三方代码及样式许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+![Skill Overview](assets/skill-overview.png)
+
+![Zotero Authorization](assets/zotero-authorization.png)
