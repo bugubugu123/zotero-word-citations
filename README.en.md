@@ -92,3 +92,7 @@ The current release has passed 156 local automated tests and has been evaluated 
 Intermediate files are retained beside the manuscript by default and may contain private manuscript or library information.
 
 Released under the [MIT License](LICENSE). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party licensing information.
+
+![Skill Overview](assets/skill-overview.png)
+
+![Zotero Authorization](assets/zotero-authorization.png)
