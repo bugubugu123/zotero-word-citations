@@ -18,7 +18,7 @@ Zotero Word Citations is a skill for Codex and other AI agents supporting `SKILL
 
 The skill is designed to run locally in the background, minimizing interference with the user's mouse, keyboard, and other desktop activities. Computer Use is not required for the standard workflow.
 
-**v0.1.1 | Windows first | MIT License**
+**v0.1.2 | Windows first | MIT License**
 
 ## Key Features
 
@@ -109,21 +109,28 @@ Individual features can also be used independently, including metadata completio
 
 ## Version Checks, Updates and Rollback
 
-Before each new task, the agent checks stable releases, making at most one network request per 24 hours by default. A notice is recorded after it is shown so the same version does not repeatedly interrupt you. Failures do not block manuscript work. The checker never downloads or installs code. To check immediately:
+Each new task checks the [latest stable Release](https://github.com/bugubugu123/zotero-word-citations/releases/latest) when enabled. Later CLI steps normally use a 24-hour cache. Changes to main alone do not trigger notifications.
 
-`py -3.12 scripts/check_update.py --refresh`
+| Scenario | Result |
+|---|---|
+| v0.1.1 to v0.1.2 | Optional patch. See relevant changes once and continue working. |
+| v0.1.x to v0.2.0 or v0.2.3, or v0.x to v1.0.0 | A confirmed newer series stops tasks until a supported version has been installed and loaded. |
+| Offline with no known requirement | A prominent **Version unverified** warning appears. You may continue. |
+| Offline after a required upgrade was confirmed | The requirement persists across restarts, skipped checks and muted reminders. |
 
-Use `--skip` for this check, `--disable-checks` to disable automatic checks, or `--disable-reminders` to silence notices. Restore them with `--enable-checks` or `--enable-reminders`. The cache is in your local application data directory and contains no manuscripts, library data or keys.
+**Install v0.1.2 or later once to enable these rules.** v0.1.0 has no checker and v0.1.1 can only notify.
 
-ZIP installations do not update themselves. Finish or safely stop current tasks, move the old folder outside all host-scanned skills directories as a backup, then install the complete folder from the [latest release](https://github.com/bugubugu123/zotero-word-citations/releases/latest). Keep the name `zotero-word-citations`, install its required dependencies, and start a new session or restart the host. Check the loaded path and its `VERSION` before removing the backup. Replace the whole folder instead of overlaying files to avoid obsolete scripts.
+Use `py -3.12 scripts/check_update.py --refresh` for an immediate check. `--disable-reminders` mutes optional patch notices and `--disable-checks` prevents automatic discovery of new releases. Restore them with `--enable-reminders` and `--enable-checks`. Known requirements remain in effect.
 
-To roll back, move the new folder out and restore the backup or a historical release. Leave manuscripts, Zotero libraries, saved Windows authorization and historical reports untouched. **v0.1.0 users must upgrade manually once to receive update checks.** See [Update and Rollback Policy](references/update-policy.md).
+**Starting with v0.1.2, ask your agent to “Update zotero-word-citations to the latest stable release and keep my backup.”** A version inquiry only previews the release. After an explicit upgrade request, the bundled installer verifies the official release and SHA-256, backs up the complete installation, switches folders and checks startup in a fresh process. It refuses to replace an active helper, attempts automatic rollback on failure and supports offline recovery after an interruption.
+
+Verify the loaded version in a new session. The previous folder, including local edits, stays in `.zotero-word-citations-updates` beside `skills`. No automatic deletion or merging. Manuscripts, Zotero libraries, stored grants and task records stay intact. See [AI-assisted updates](references/update-policy.md#ai-assisted-updates).
 
 ## Notes and Limitations
 
 This project provides an agent-assisted workflow rather than a universal, unattended manuscript converter. Complex documents and ambiguous references may require additional review. Evidence-assisted citation verification does not replace expert academic judgment.
 
-v0.1.1 passes 204 local automated tests, including 48 added authorization and update-check tests. This round did not repeat native Word/Zotero write acceptance. See [Validation](references/validation.md) for earlier real-manuscript cases and this round's verification boundaries.
+Tests cover required upgrades, optional patch details, unavailable version checks and guarded command entry points. This round did not repeat live Word or Zotero writes. See [Validation](references/validation.md) for the scope and previous native cases.
 
 Intermediate files are retained beside the manuscript by default and may contain private manuscript or library information.
 

@@ -104,5 +104,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('plan','library','output','style'):p.add_argument('--'+name,required=True)
     p.add_argument('--locale',default='en-US');a=p.parse_args()
+    from check_update import require_supported
+    require_supported()
     try:print(json.dumps(apply_manual(C.read_json(a.plan),C.read_json(a.library),a.output,a.style,a.locale),ensure_ascii=False,indent=2))
     except (C.Blocked,OSError,ValueError) as e:p.exit(2,'BLOCKED: '+str(e)+'\n')

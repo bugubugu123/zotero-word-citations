@@ -76,6 +76,8 @@ def apply(plan,output,report):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--plan',required=True);p.add_argument('--output',required=True);p.add_argument('--report',required=True);a=p.parse_args()
+    from check_update import require_supported
+    require_supported()
     try:
         r=apply(C.read_json(a.plan),a.output,a.report);print(json.dumps({k:r[k] for k in ('status','output','renumbering_permitted')},ensure_ascii=False))
         return 2 if r['unmarked'] else 0

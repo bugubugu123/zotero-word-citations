@@ -1,3 +1,13 @@
+# v0.1.2 — 2026-12-17
+
+- 同一系列的补丁更新会列出适用的具体改动，可继续任务。显示后不重复提醒同一版本。 / Patch notices show relevant changes once and allow work to continue.
+- 跨系列正式版需要升级。已确认有跨系列新版时，关闭提醒、跳过联网或断网均不会解除要求。 / A confirmed newer major or minor series requires an upgrade, even when offline or notifications are muted.
+- 无法核实版本且没有已知的强制更新时，突出显示“当前版本未经确认”并继续。 / Without a known mandatory upgrade, an unavailable version check shows a warning and allows work.
+- 新增 AI 自动更新执行模块。用户确认后自动下载并核验官方附件、完整备份、替换目录，在新进程内自检。切换失败时尝试自动回滚，中断可离线恢复。 / On request, the installer verifies official assets, backs up the old folder, replaces it, checks startup and attempts rollback on failure. Interrupted upgrades support offline recovery.
+- v0.1.0 和 v0.1.1 用户需要先完整安装本版一次。之后可以直接请 AI 更新。不会后台安装，也不会自动删除旧版备份。 / Install this bridge release once to enable future AI-assisted updates. No background installation or automatic backup deletion.
+
+---
+
 # v0.1.1 — 2026-12-04
 
 少一点重复操作，多一点时间思考。 / Less time managing references. More time doing research.

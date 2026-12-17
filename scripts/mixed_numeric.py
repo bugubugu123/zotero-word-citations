@@ -146,6 +146,8 @@ def prepare(plan,library,output):
 
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('--plan',required=True);ap.add_argument('--library',required=True);ap.add_argument('--output',required=True);ap.add_argument('--report',required=True);a=ap.parse_args()
+    from check_update import require_supported
+    require_supported()
     if Path(a.report).exists():raise C.Blocked('Report already exists')
     result=prepare(C.read_json(a.plan),C.read_json(a.library),a.output);C.dump(a.report,result);print(json.dumps(result))
 if __name__=='__main__':main()

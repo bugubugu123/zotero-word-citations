@@ -375,6 +375,8 @@ def main():
     parser.add_argument('--auth-timeout', type=int, default=300)
     parser.add_argument('--resume', action='store_true', help='Recheck and resume the same plan/report; skip verified operations')
     args=parser.parse_args()
+    from check_update import require_supported
+    require_supported()
     try:
         result=run(json.loads(args.plan.read_text(encoding='utf-8')),args.report,args.apply,
                    auth_mode=args.auth_mode,auth_timeout=args.auth_timeout,resume=args.resume)

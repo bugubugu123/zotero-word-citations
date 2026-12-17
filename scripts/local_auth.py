@@ -161,6 +161,9 @@ def main(argv=None):
     parser.add_argument('--report', type=Path, help='Optional fresh nonsecret setup receipt; never overwrites an existing file')
     parser.add_argument('--renew', action='store_true', help='Explicitly request a fresh grant instead of reusing the cache (authorize only)')
     args = parser.parse_args(argv)
+    if args.action == 'authorize':
+        from check_update import require_supported
+        require_supported()
     if not 1 <= args.timeout <= 3600:
         parser.error('Use a timeout between 1 and 3600 seconds')
     if args.renew and args.action != 'authorize':

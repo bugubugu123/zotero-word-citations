@@ -237,7 +237,7 @@ class AuthorizationTests(unittest.TestCase):
 
     def setup_command(self, action, *extra):
         output = io.StringIO()
-        with patch.object(M, 'Client', self.Client), contextlib.redirect_stdout(output):
+        with patch.object(M, 'Client', self.Client), patch('check_update.require_supported'), contextlib.redirect_stdout(output):
             code = A.main([action, '--report', str(self.report), *extra])
         text = output.getvalue()
         self.assertNotIn(TOKEN, text)

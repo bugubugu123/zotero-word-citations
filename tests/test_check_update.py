@@ -249,7 +249,8 @@ class UpdateTests(unittest.TestCase):
 
     def test_unexpected_checker_failure_does_not_abort_citation_entrypoint(self):
         output = io.StringIO()
-        with patch.object(U, 'check', side_effect=RuntimeError('private details')), contextlib.redirect_stdout(output):
+        with patch.object(U, 'check', side_effect=RuntimeError('private details')), \
+                patch.object(U, 'cache_directory', return_value=self.cache), contextlib.redirect_stdout(output):
             code = U.main([])
         result = json.loads(output.getvalue())
         self.assertEqual(code, 0)

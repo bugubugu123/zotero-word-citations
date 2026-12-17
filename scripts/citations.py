@@ -424,6 +424,8 @@ def main():
     a=sp.add_parser('audit');a.add_argument('--source',required=True);a.add_argument('--output')
     a=sp.add_parser('verify');a.add_argument('--plan',required=True);a.add_argument('--candidate',required=True);a.add_argument('--output')
     args=ap.parse_args()
+    from check_update import require_supported
+    require_supported()
     try:
         if args.command=='snapshot':result=snapshot(args.collection,args.output)
         elif args.command=='plan':result=inventory(args.source,read_json(args.library),read_json(args.config) if args.config else {});dump(args.output,result)

@@ -72,6 +72,8 @@ def assess(packet,decisions):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--packet',required=True);p.add_argument('--decisions',required=True);p.add_argument('--output',required=True);p.add_argument('--mark-plan',required=True);a=p.parse_args()
+    from check_update import require_supported
+    require_supported()
     try:
         paths=[Path(a.packet).resolve(),Path(a.decisions).resolve(),Path(a.output).resolve(),Path(a.mark_plan).resolve()]
         if len(set(paths))!=4 or paths[2].exists() or paths[3].exists():raise C.Blocked('Use fresh distinct output paths')

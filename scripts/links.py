@@ -205,6 +205,8 @@ def link(source,output,color='0000FF',heading=None,end_heading=None,cjk_font='�
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--source',required=True);p.add_argument('--output',required=True);p.add_argument('--heading');p.add_argument('--end-heading');p.add_argument('--color',default='0000FF');p.add_argument('--cjk-font',default='宋体');p.add_argument('--latin-font',default='Times New Roman');a=p.parse_args()
+    from check_update import require_supported
+    require_supported()
     try:
         if not re.fullmatch('[0-9A-Fa-f]{6}',a.color):raise C.Blocked('Use a six-digit RGB color')
         print(json.dumps(link(a.source,a.output,a.color,a.heading,a.end_heading,a.cjk_font,a.latin_font),ensure_ascii=False,indent=2))

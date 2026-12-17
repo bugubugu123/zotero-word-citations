@@ -85,6 +85,8 @@ def main():
     p.add_argument('--audit-only',action='store_true')
     p.add_argument('--date',help='Current user-local run date YYYYMMDD when host timezone differs')
     a=p.parse_args()
+    from check_update import require_supported
+    require_supported()
     try:
         print(json.dumps(initialize(a.source,a.directory,a.audit_only,a.date),ensure_ascii=False,indent=2))
     except (C.Blocked,OSError,ValueError) as exc:

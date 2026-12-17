@@ -75,6 +75,8 @@ def main():
     p.add_argument('--install', action='store_true', help='Install the selected bundled default in running Zotero')
     p.add_argument('--output')
     args = p.parse_args()
+    from check_update import require_supported
+    require_supported()
     try:
         if args.output and Path(args.output).exists():
             raise C.Blocked('Decision output already exists')

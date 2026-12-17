@@ -2,6 +2,14 @@
 
 The v0.1.0 baseline passed 156 tests on 2026-12-03. v0.1.1 passes 204 tests locally on Windows/Python 3.12 on 2026-12-04. Counts below summarize finite runs, not independent expert accuracy measurements, performance guarantees or universal Word compatibility certification. Private source manuscripts, library records and execution receipts are deliberately not distributed.
 
+## v0.1.2 verification
+
+On 2026-12-17 the local Windows / Python 3.12 suite passed 250 tests, including 22 update-policy tests and 24 installer tests. The simulations used synthetic releases, temporary VERSION files and isolated caches. They cover optional patch details and acknowledgments, numeric series boundaries, skipped releases, muted reminders, failed or skipped network checks, stale or corrupt preference caches, reloading a compatible version, and CLI exit status. Fourteen subprocess cases cover task commands and the Word worker before document access. The historical v0.1.0 and v0.1.1 ZIPs do not acquire these rules remotely.
+
+The installer tests simulate a full folder replacement, next-process startup, optional and required upgrades, failure during activation, rollback, interrupted updates between both folder moves and after activation, and offline recovery. They exercise exclusive access, corrupt preferences, asset and checksum mismatches, unsafe ZIP paths, file changes during download and broken business entry points. The startup check runs all 14 CLI help commands, both before activation and at the installed path. The tests verify that old-only files stay in the backup. A separate read-only download verified the published v0.1.1 release asset digests and demonstrated that the updater declines a downgrade.
+
+These are local tests. A successful release check does not prove that a new installation has loaded in a running host session. The tests do not measure citation accuracy or exercise live Word changes, Zotero library writes, actual grants, remote CI or unattended installation.
+
 ## v0.1.1 verification
 
 - **Unit and simulated-protocol tests:** 204 passed; 48 added since v0.1.0 (19 authorization/setup tests and 29 release-check tests). Authorization coverage adds zero-write preauthorization, cache-only diagnostics, explicit renewal, setup receipts, communication-versus-denial errors, failed secure storage, Ctrl+C and uncertain-write readback. Update coverage includes numeric versions, invalid/missing versions, stable-only responses, 24-hour success/failure caching, manual refresh, corrupted/unwritable storage, concurrency, preferences, notice acknowledgment, public request fields and nonfatal failure.

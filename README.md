@@ -18,7 +18,7 @@ Zotero Word Citations 是一个面向 Codex 等支持 `SKILL.md` 的 AI Agent �
 
 本项目的设计初衷是在本地后台完成文献与引用处理，尽可能避免占用鼠标、键盘或干扰用户的其他电脑操作。常规工作流程无需使用 Computer Use。
 
-**v0.1.1 | Windows 优先支持 | MIT License**
+**v0.1.2 | Windows 优先支持 | MIT License**
 
 ## 核心功能
 
@@ -111,21 +111,28 @@ Zotero Word Citations 是一个面向 Codex 等支持 `SKILL.md` 的 AI Agent �
 
 ## 版本检查、更新与回滚
 
-新任务开始前检查正式发行版，默认每 24 小时最多联网一次。同一新版提醒后会记录；检查失败不影响论文任务，不会自动下载安装。手动即时检查：
+每个新任务启动时，默认联网核实 [GitHub 最新正式版](https://github.com/bugubugu123/zotero-word-citations/releases/latest)。同一任务内的后续命令默认沿用 24 小时缓存。只有正式 Release 参与判断，单独修改 main 不会触发用户更新。
 
-`py -3.12 scripts/check_update.py --refresh`
+| 版本变化 | 使用时会发生什么 |
+|---|---|
+| v0.1.1 → v0.1.2 | 同一系列的补丁会列出具体修复和变更，用户可以继续工作。已提醒的同一版本默认不再打扰 |
+| v0.1.x → v0.2.0 或 v0.2.3，或 v0.x → v1.0.0 | 已确认跨系列更新时暂停旧版任务。安装受支持版本并重新加载后继续 |
+| 网络异常且没有已确认的升级要求 | 显示 **当前版本未经确认**，仍可继续本次任务 |
+| 已确认需要跨系列升级，随后离线 | 保留升级要求，关闭提醒、跳过联网或重启均不会解除 |
 
-可用 `--skip` 跳过本次检查、`--disable-checks` 关闭自动检查或 `--disable-reminders` 只关闭提醒；对应 `--enable-checks`、`--enable-reminders` 可恢复。缓存位于用户本地应用数据目录，不含论文、文库或密钥。
+**已下载 v0.1.0 或 v0.1.1 的用户需要先更新一次。** v0.1.0 不会查更新，v0.1.1 只能提醒。v0.1.2 起才具备上述执行限制。
 
-ZIP 安装不会自行更新。请先完成或安全停止当前任务，将旧文件夹移到宿主 skills 目录之外备份，再从 [最新版](https://github.com/bugubugu123/zotero-word-citations/releases/latest) 安装完整的新文件夹，名称仍为 `zotero-word-citations`，按新版依赖文件安装依赖。开启新会话或重启宿主，核对其实际加载路径和 `VERSION`；确认正常后再清理备份。不要只覆盖同名文件，避免残留旧脚本。
+使用命令 `py -3.12 scripts/check_update.py --refresh` 可立即核验。`--disable-reminders` 只关闭可选提醒。`--disable-checks` 关闭联网检查后无法及时发现新版本。相应恢复选项为 `--enable-reminders`、`--enable-checks`。已知的强制更新仍有效。
 
-如需回滚，移出新版后恢复旧文件夹或安装历史发行包。更新和回滚不应触碰论文、文库、凭据管理器授权或历史报告。**v0.1.0 用户需要先手动升级一次，才能获得检测提醒功能。** 详细说明见 [更新与回滚](references/update-policy.md)。
+**从 v0.1.2 起，可以直接告诉 AI “把 zotero-word-citations 更新到官方最新正式版，保留旧版备份。”** 仅询问有没有新版时只查版本。明确要求升级后，AI 会运行内置更新器，核验正式版和 SHA-256，备份旧目录，切换到新版并启动新进程自检。切换失败时会尝试自动恢复，异常中断后可以离线恢复。任务进行中不会强行替换文件。
+
+更新成功后，请在新会话中核对加载版本。旧版和本地改动保存在与 `skills` 同级的 `.zotero-word-citations-updates` 目录，不自动删除，也不会合并回新版。不会修改论文、Zotero 文库、授权或工作记录。详见 [更新与恢复步骤](references/update-policy.md#ai-assisted-updates)。
 
 ## 注意事项
 
 本项目为 AI 辅助工具，而非适用于所有论文的一键全自动转换程序。复杂文档和存在歧义的引用可能需要进一步确认，文献内容核查不能替代科研人员的专业判断。
 
-v0.1.1 已通过 204 项本地自动化测试，包括新增的 48 项授权与版本检测测试。本轮未重新进行真实 Word/Zotero 写入验收；既有真实论文案例及本轮验证边界见 [Validation](references/validation.md)。
+本次新增跨系列强制升级、补丁说明、离线提示和命令入口拦截的模拟测试。未重新执行真实 Word 或 Zotero 写入。测试范围与历史案例见 [验证记录](references/validation.md)。
 
 处理过程中产生的文件默认保留在论文所在目录下，可能包含私人论文和文献库信息，请勿直接公开。
 

@@ -302,6 +302,8 @@ def main():
     p=sub.add_parser('review');p.add_argument('--packet',required=True);p.add_argument('--decisions',required=True);p.add_argument('--output',required=True)
     p=sub.add_parser('report');p.add_argument('--packet',required=True);p.add_argument('--reviews',required=True);p.add_argument('--output',required=True);p.add_argument('--markdown')
     a=parser.parse_args()
+    from check_update import require_supported
+    require_supported()
     if a.command=='prepare':out=prepare(a.source,C.read_json(a.library),C.read_json(a.config) if a.config else {})
     else:
         packet=C.read_json(a.packet)

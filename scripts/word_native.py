@@ -471,6 +471,8 @@ def main():
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(encoding='utf-8')
     if len(sys.argv) == 3 and sys.argv[1] == '--worker':
+        from check_update import require_supported
+        require_supported()
         request = C.read_json(sys.argv[2])
         try:
             return worker(request)
@@ -499,6 +501,8 @@ def main():
     parser.add_argument('--com-deps', help='Optional directory containing a local pywin32 installation')
     parser.add_argument('--pdf', action='store_true', help='Export a final preview PDF into the run directory')
     args = parser.parse_args()
+    from check_update import require_supported
+    require_supported()
     if args.timeout < 30 or args.quiet_seconds < 2 or args.quiet_seconds >= args.timeout - 20:
         parser.error('Use timeout >= 30 seconds and 2 <= quiet-seconds < timeout - 20')
     try:
